@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nocturne — Browser Music Player</title>
+    <meta
+      name="description"
+      content="A modern dark-themed browser music player built with HTML5, CSS3, and Vanilla JavaScript featuring playlist management, seekable audio timeline, shuffle, repeat, and spinning vinyl artwork."
+    />
+    <meta property="og:title" content="Nocturne — Browser Music Player" />
+    <meta
+      property="og:description"
+      content="A modern dark-themed browser music player built with HTML5, CSS3, and Vanilla JavaScript."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="ambient-backdrop" aria-hidden="true"></div>
+
+    <header class="top-bar">
+      <div class="top-bar__inner">
+        <a href="#now-playing" class="brand-wordmark">Nocturne</a>
+
+        <nav class="top-nav" aria-label="Primary Navigation">
+          <a href="#now-playing" class="top-nav__link">Now Playing</a>
+          <a href="#playlist-panel" class="top-nav__link">Playlist</a>
+          <a href="#local-setup" class="top-nav__link">Local Setup</a>
+        </nav>
+
+        <div class="top-bar__actions">
+          <button
+            type="button"
+            id="open-add-track-btn"
+            class="btn btn--primary"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add Track</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <section class="studio-grid" aria-label="Music Player Workspace">
+        <!-- Left Stage: Now Playing Deck -->
+        <article id="now-playing" class="player-stage">
+          <div class="turntable-wrap">
+            <div class="vinyl-disc" id="vinyl-disc">
+              <div class="vinyl-grooves" aria-hidden="true"></div>
+              <div class="artwork-frame" id="artwork-frame">
+                <img
+                  id="track-artwork"
+                  src="./assets/images/velvet-meridian.jpg"
+                  alt="Album artwork for Velvet Meridian"
+                  referrerpolicy="no-referrer"
+                />
+                <div class="artwork-fallback" id="artwork-fallback" hidden>
+                  <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 18V5l12-2v13"></path>
+                    <circle cx="6" cy="18" r="3"></circle>
+                    <circle cx="18" cy="16" r="3"></circle>
+                  </svg>
+                  <span id="fallback-title">Nocturne Audio</span>
+                </div>
+              </div>
+              <div class="vinyl-spindle" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="track-identity">
+            <h1 id="track-title" class="track-title">Velvet Meridian</h1>
+            <p class="track-meta">
+              <span id="track-artist">Elena Vance</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="track-album">Midnight Acoustics</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="track-year">2026</span>
+            </p>
+          </div>
+
+          <!-- Real-time Web Audio Spectrum Bars -->
+          <div class="visualizer" id="visualizer" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <!-- Audio Error Banner -->
+          <div id="audio-error-banner" class="error-banner" role="alert" hidden>
+            <div class="error-banner__text">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span id="audio-error-message">Unable to load audio file.</span>
+            </div>
+            <div class="error-banner__actions">
+              <button type="button" id="error-skip-btn" class="btn-text">Skip Next</button>
+              <button type="button" id="error-dismiss-btn" class="btn-text">Dismiss</button>
+            </div>
+          </div>
+
+          <!-- Progress & Seeking Controls -->
+          <div class="progress-block">
+            <div class="progress-slider-wrap">
+              <div class="progress-track-bg" aria-hidden="true">
+                <div class="progress-track-fill" id="progress-fill"></div>
+              </div>
+              <input
+                type="range"
+                id="progress-slider"
+                class="range-input range-input--progress"
+                min="0"
+                max="100"
+                step="0.1"
+                value="0"
+                aria-label="Seek track position"
+              />
+              <div class="seek-tooltip" id="seek-tooltip" aria-hidden="true">0:00</div>
+            </div>
+            <div class="time-readout">
+              <span id="current-time" class="tabular-time">0:00</span>
+              <span id="total-duration" class="tabular-time">0:00</span>
+            </div>
+          </div>
+
+          <!-- Main Playback Transport -->
+          <div class="transport-controls" role="group" aria-label="Playback controls">
+            <button
+              type="button"
+              id="shuffle-btn"
+              class="icon-btn icon-btn--secondary"
+              aria-label="Toggle shuffle"
+              aria-pressed="false"
+              title="Shuffle (S)"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              id="prev-btn"
+              class="icon-btn icon-btn--transport"
+              aria-label="Previous song"
+              title="Previous (P)"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="19 20 9 12 19 4 19 20"></polygon>
+                <line x1="5" y1="19" x2="5" y2="5"></line>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              id="play-pause-btn"
+              class="play-btn"
+              aria-label="Play"
+              title="Play / Pause (Space)"
+            >
+              <svg id="icon-play" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 3 20 12 6 21 6 3"></polygon>
+              </svg>
+              <svg id="icon-pause" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              id="next-btn"
+              class="icon-btn icon-btn--transport"
+              aria-label="Next song"
+              title="Next (N)"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                <line x1="19" y1="5" x2="19" y2="19"></line>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              id="repeat-btn"
+              class="icon-btn icon-btn--secondary"
+              aria-label="Repeat mode: Off"
+              data-repeat-mode="off"
+              title="Repeat Mode (R)"
+            >
+              <svg id="icon-repeat-all" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+              <span class="repeat-one-badge" id="repeat-one-badge" aria-hidden="true" hidden>1</span>
+            </button>
+          </div>
+
+          <!-- Volume & Keyboard Hints -->
+          <div class="deck-footer">
+            <div class="volume-control">
+              <button
+                type="button"
+                id="mute-btn"
+                class="icon-btn icon-btn--subtle"
+                aria-label="Mute audio"
+                aria-pressed="false"
+                title="Mute / Unmute (M)"
+              >
+                <svg id="icon-vol-high" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg id="icon-vol-low" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <svg id="icon-vol-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="23" y1="9" x2="17" y2="15"></line>
+                  <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+              </button>
+
+              <div class="volume-slider-wrap">
+                <div class="progress-track-bg" aria-hidden="true">
+                  <div class="progress-track-fill" id="volume-fill"></div>
+                </div>
+                <input
+                  type="range"
+                  id="volume-slider"
+                  class="range-input"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value="0.8"
+                  aria-label="Volume"
+                />
+              </div>
+
+              <span id="volume-value" class="volume-percent tabular-time">80%</span>
+            </div>
+
+            <p class="shortcut-hint" aria-label="Keyboard shortcuts">
+              Space Play/Pause · ←/→ Seek · M Mute
+            </p>
+          </div>
+        </article>
+
+        <!-- Right Stage: Playlist & Queue Management -->
+        <aside id="playlist-panel" class="playlist-stage" aria-label="Playlist">
+          <div class="playlist-header">
+            <div class="playlist-header__title-row">
+              <div>
+                <h2 class="playlist-heading">Curated Sessions</h2>
+                <p id="playlist-summary" class="playlist-summary tabular-time">
+                  6 tracks · 2:30 total
+                </p>
+              </div>
+              <button
+                type="button"
+                id="reset-playlist-btn"
+                class="btn btn--ghost"
+                title="Restore default tracks"
+              >
+                Reset List
+              </button>
+            </div>
+
+            <div class="playlist-toolbar">
+              <label class="search-field" for="playlist-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="search"
+                  id="playlist-search"
+                  placeholder="Filter by song, artist, or album..."
+                  autocomplete="off"
+                />
+              </label>
+
+              <label class="autoplay-toggle" for="autoplay-checkbox">
+                <input type="checkbox" id="autoplay-checkbox" checked />
+                <span>Autoplay Next</span>
+              </label>
+            </div>
+          </div>
+
+          <ul id="playlist-list" class="playlist-list" role="listbox" aria-label="Songs"></ul>
+
+          <div id="playlist-empty" class="playlist-empty" hidden>
+            <p id="playlist-empty-msg">No songs match your search.</p>
+            <button type="button" id="empty-action-btn" class="btn btn--ghost">
+              Clear Filter
+            </button>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Local Setup & Audio Guide Section -->
+      <section id="local-setup" class="guide-section" aria-labelledby="guide-heading">
+        <div class="guide-header">
+          <h2 id="guide-heading" class="guide-title">Running Locally & Adding Your Music</h2>
+          <p class="guide-subtitle">
+            Built with pure HTML5, CSS3, and Vanilla JavaScript. All included tracks are royalty-free synthesized compositions stored locally in <code>assets/music/</code>.
+          </p>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-card">
+            <h3>1. Project File Structure</h3>
+            <pre class="code-block"><code>project-root/
+├── index.html
+├── style.css
+├── script.js
+└── assets/
+    ├── images/   (Album cover artwork .jpg/.png)
+    └── music/    (Audio tracks .wav/.mp3/.ogg)</code></pre>
+          </div>
+
+          <div class="guide-card">
+            <h3>2. Run Locally in Seconds</h3>
+            <p class="guide-copy">
+              Serve the folder over a local HTTP server so the browser can load ES modules and local audio assets cleanly:
+            </p>
+            <pre class="code-block"><code># Option A: Python 3
+python3 -m http.server 3000
+
+# Option B: Node.js static server
+npx serve . -l 3000</code></pre>
+          </div>
+
+          <div class="guide-card">
+            <h3>3. Add Custom Audio Files</h3>
+            <p class="guide-copy">
+              Click <strong>Add Track</strong> at the top right to load any <code>.mp3</code>, <code>.wav</code>, or <code>.ogg</code> file directly from your computer, or place audio files inside <code>assets/music/</code> and register them in <code>DEFAULT_PLAYLIST</code> inside <code>script.js</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Add Track Modal -->
+    <div id="add-track-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+      <div class="modal-surface">
+        <div class="modal-header">
+          <h2 id="modal-title" class="modal-title">Add Track to Playlist</h2>
+          <button type="button" id="close-modal-btn" class="icon-btn icon-btn--subtle" aria-label="Close modal">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form id="add-track-form" class="modal-form">
+          <div class="form-tabs" role="tablist" aria-label="Track source type">
+            <button type="button" class="form-tab is-active" data-source-tab="file" role="tab" aria-selected="true">
+              Local Audio File
+            </button>
+            <button type="button" class="form-tab" data-source-tab="url" role="tab" aria-selected="false">
+              Audio Path or URL
+            </button>
+          </div>
+
+          <div id="source-file-panel" class="form-group">
+            <label for="track-file-input" class="form-label">Choose Audio File (.mp3, .wav, .ogg, .m4a)</label>
+            <input type="file" id="track-file-input" class="file-input" accept="audio/*" />
+          </div>
+
+          <div id="source-url-panel" class="form-group" hidden>
+            <label for="track-src-input" class="form-label">Audio File Path or URL</label>
+            <input
+              type="text"
+              id="track-src-input"
+              class="text-input"
+              placeholder="./assets/music/custom-song.mp3"
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="track-title-input" class="form-label">Song Title</label>
+              <input type="text" id="track-title-input" class="text-input" placeholder="Midnight Echo" required />
+            </div>
+            <div class="form-group">
+              <label for="track-artist-input" class="form-label">Artist Name</label>
+              <input type="text" id="track-artist-input" class="text-input" placeholder="Independent Artist" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="track-album-input" class="form-label">Album Name</label>
+              <input type="text" id="track-album-input" class="text-input" placeholder="Single Release" />
+            </div>
+            <div class="form-group">
+              <label for="track-cover-input" class="form-label">Artwork Image (Optional)</label>
+              <input type="file" id="track-cover-input" class="file-input" accept="image/*" />
+            </div>
+          </div>
+
+          <p id="modal-form-error" class="form-error" role="alert" hidden></p>
+
+          <div class="modal-actions">
+            <button type="button" id="cancel-modal-btn" class="btn btn--ghost">Cancel</button>
+            <button type="submit" class="btn btn--primary">Add to Queue</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./script.js"></script>
+  </body>
+</html>

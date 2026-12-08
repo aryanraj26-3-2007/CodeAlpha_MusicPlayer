@@ -1,0 +1,6 @@
+{
+  "name": "Nocturne Music Player",
+  "description": "A modern dark-themed browser music player built with HTML5, CSS3, and Vanilla JavaScript featuring playlist management, seekable audio timeline, shuffle, repeat, and spinning vinyl artwork.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
